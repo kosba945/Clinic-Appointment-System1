@@ -1,0 +1,373 @@
+@startuml Clinic Appointment System - Class Diagram
+
+' Design Patterns:
+' 1. Singleton Pattern: LoginService, RegistrationService, SessionManager, AppointmentService, etc.
+' 2. Factory Pattern: UserFactory
+' 3. Repository Pattern: Repository<T>, AppointmentRepository
+' 4. Observer Pattern: AppointmentObserver, AppointmentSubject, EmailNotificationObserver
+' 5. Strategy Pattern: PaymentStrategy and implementations
+
+package "app.models" {
+    abstract class User {
+        -int id
+        -String name
+        -String email
+        -String password
+        -String role
+        +getId() : int
+        +getName() : String
+        +getEmail() : String
+        +getPassword() : String
+        +getRole() : String
+        +{abstract} openDashboard()
+    }
+
+    class Patient {
+        +Patient(id, name, email, password)
+        +openDashboard()
+    }
+
+    class Doctor {
+        -Specialty specialty
+        -LocalTime startTime
+        -LocalTime endTime
+        -List<String> availableDays
+        -double consultationFee
+        -List<Appointment> appointments
+        +getSpecialty() : Specialty
+        +setSpecialty(specialty)
+        +getStartTime() : LocalTime
+        +setStartTime(time)
+        +getEndTime() : LocalTime
+        +setEndTime(time)
+        +getAvailableDays() : List<String>
+        +setAvailableDays(days)
+        +getConsultationFee() : double
+        +setConsultationFee(fee)
+        +addAppointment(appointment)
+        +removeAppointment(appointment)
+        +openDashboard()
+    }
+
+    class Admin {
+        +Admin(id, name, email, password)
+        +openDashboard()
+    }
+
+    class Specialty {
+        -int id
+        -String name
+        -String description
+        +getId() : int
+        +getName() : String
+        +setName(name)
+        +getDescription() : String
+        +setDescription(desc)
+    }
+
+    class Appointment {
+        -int id
+        -Patient patient
+        -Doctor doctor
+        -LocalDateTime appointmentDateTime
+        -String status
+        -String notes
+        -double consultationFee
+        +getId() : int
+        +getPatient() : Patient
+        +getDoctor() : Doctor
+        +getAppointmentDateTime() : LocalDateTime
+        +setAppointmentDateTime(dt)
+        +getStatus() : String
+        +setStatus(status)
+        +getConsultationFee() : double
+    }
+
+    class Payment {
+        -int id
+        -Appointment appointment
+        -double amount
+        -String paymentMethod
+        -LocalDateTime paymentDateTime
+        -String status
+        +getId() : int
+        +getAppointment() : Appointment
+        +getAmount() : double
+        +getPaymentMethod() : String
+        +getStatus() : String
+    }
+
+    User <|-- Patient
+    User <|-- Doctor
+    User <|-- Admin
+    Doctor "1" --> "0..1" Specialty
+    Appointment "1" --> "1" Patient
+    Appointment "1" --> "1" Doctor
+    Payment "1" --> "1" Appointment
+}
+
+package "app.factory" {
+    class UserFactory {
+        +{static} createUser(id, name, email, password, role) : User
+    }
+
+    UserFactory ..> User : creates
+    UserFactory ..> Patient : creates
+    UserFactory ..> Doctor : creates
+    UserFactory ..> Admin : creates
+}
+
+package "app.repository" {
+    interface Repository<T> {
+        +save(entity : T)
+        +findById(id : int) : T
+        +findAll() : List<T>
+        +delete(id : int)
+        +update(entity : T)
+    }
+
+    class AppointmentRepository {
+        -{static} AppointmentRepository instance
+        -List<Appointment> appointments
+        -int nextId
+        -{static} getInstance() : AppointmentRepository
+        +save(appointment : Appointment)
+        +findById(id : int) : Appointment
+        +findAll() : List<Appointment>
+        +findByPatientId(patientId : int) : List<Appointment>
+        +findByDoctorId(doctorId : int) : List<Appointment>
+        +delete(id : int)
+        +update(appointment : Appointment)
+    }
+
+    Repository <|.. AppointmentRepository
+    AppointmentRepository "1" --> "*" Appointment : stores
+}
+
+package "app.observer" {
+    interface AppointmentObserver {
+        +update(appointment : Appointment, event : String)
+    }
+
+    abstract class AppointmentSubject {
+        -List<AppointmentObserver> observers
+        +attach(observer : AppointmentObserver)
+        +detach(observer : AppointmentObserver)
+        #{protected} notifyObservers(appointment : Appointment, event : String)
+    }
+
+    class EmailNotificationObserver {
+        +update(appointment : Appointment, event : String)
+    }
+
+    AppointmentSubject <|-- AppointmentService
+    AppointmentObserver <|.. EmailNotificationObserver
+    AppointmentSubject "1" --> "*" AppointmentObserver : notifies
+}
+
+package "app.strategy" {
+    interface PaymentStrategy {
+        +processPayment(amount : double) : boolean
+        +getPaymentMethodName() : String
+    }
+
+    class CashPaymentStrategy {
+        +processPayment(amount : double) : boolean
+        +getPaymentMethodName() : String
+    }
+
+    class CreditCardPaymentStrategy {
+        +processPayment(amount : double) : boolean
+        +getPaymentMethodName() : String
+    }
+
+    class DebitCardPaymentStrategy {
+        +processPayment(amount : double) : boolean
+        +getPaymentMethodName() : String
+    }
+
+    class OnlinePaymentStrategy {
+        +processPayment(amount : double) : boolean
+        +getPaymentMethodName() : String
+    }
+
+    PaymentStrategy <|.. CashPaymentStrategy
+    PaymentStrategy <|.. CreditCardPaymentStrategy
+    PaymentStrategy <|.. DebitCardPaymentStrategy
+    PaymentStrategy <|.. OnlinePaymentStrategy
+}
+
+package "app.services" {
+    class LoginService {
+        -{static} LoginService instance
+        -List<User> users
+        -{static} getInstance() : LoginService
+        +getUsers() : List<User>
+        +addUser(user : User)
+        +login(email : String, password : String) : User
+    }
+
+    class RegistrationService {
+        -{static} RegistrationService instance
+        -int autoIncrementId
+        -{static} getInstance() : RegistrationService
+        +register(name, email, password, role) : boolean
+    }
+
+    class AppointmentService {
+        -{static} AppointmentService instance
+        -AppointmentRepository repository
+        -{static} getInstance() : AppointmentService
+        +bookAppointment(patient, doctor, dateTime) : Appointment
+        +isSlotAvailable(doctor, dateTime) : boolean
+        +getPatientAppointments(patient) : List<Appointment>
+        +getDoctorAppointments(doctor) : List<Appointment>
+        +getAllAppointments() : List<Appointment>
+        +confirmAppointment(appointment)
+        +cancelAppointment(appointment)
+        +rescheduleAppointment(appointment, newDateTime)
+    }
+
+    class DoctorService {
+        -{static} DoctorService instance
+        -{static} getInstance() : DoctorService
+        +getAllDoctors() : List<Doctor>
+        +getDoctorById(id) : Doctor
+        +updateDoctorSpecialty(doctor, specialty)
+        +updateDoctorSchedule(doctor, startTime, endTime, days)
+        +updateConsultationFee(doctor, fee)
+        +getDoctorsBySpecialty(specialty) : List<Doctor>
+    }
+
+    class SpecialtyService {
+        -{static} SpecialtyService instance
+        -List<Specialty> specialties
+        -int nextId
+        -{static} getInstance() : SpecialtyService
+        +getAllSpecialties() : List<Specialty>
+        +getSpecialtyById(id) : Specialty
+        +addSpecialty(name, description)
+        +removeSpecialty(id)
+    }
+
+    class PaymentService {
+        -{static} PaymentService instance
+        -List<Payment> payments
+        -int nextId
+        -{static} getInstance() : PaymentService
+        +processPayment(appointment, strategy) : Payment
+        +getPaymentsByAppointment(appointment) : List<Payment>
+        +getAllPayments() : List<Payment>
+    }
+
+    AppointmentService --|> AppointmentSubject
+    AppointmentService --> AppointmentRepository : uses
+    AppointmentService --> Patient
+    AppointmentService --> Doctor
+    AppointmentService --> Appointment
+    PaymentService --> PaymentStrategy : uses
+    PaymentService --> Appointment
+    PaymentService --> Payment
+    DoctorService --> Doctor
+    DoctorService --> Specialty
+    SpecialtyService --> Specialty
+    LoginService --> User
+    RegistrationService --> UserFactory : uses
+}
+
+package "app.security" {
+    class SessionManager {
+        -{static} SessionManager instance
+        -User loggedUser
+        -{static} getInstance() : SessionManager
+        +login(user : User)
+        +logout()
+        +getLoggedUser() : User
+    }
+
+    SessionManager --> User : manages
+}
+
+package "app.ui" {
+    class LoginForm {
+        +LoginForm()
+    }
+
+    class RegisterForm {
+        +RegisterForm()
+    }
+
+    class Dashboard {
+        +Dashboard()
+    }
+
+    class PatientDashboard {
+        -Patient patient
+        +PatientDashboard(patient)
+    }
+
+    class DoctorDashboard {
+        -Doctor doctor
+        +DoctorDashboard(doctor)
+    }
+
+    class AdminDashboard {
+        -Admin admin
+        +AdminDashboard(admin)
+    }
+
+    class PaymentDialog {
+        +PaymentDialog(parent, appointment)
+    }
+
+    class DoctorEditDialog {
+        +DoctorEditDialog(parent, doctor)
+    }
+
+    LoginForm --> LoginService : uses
+    RegisterForm --> RegistrationService : uses
+    Dashboard --> PatientDashboard : routes to
+    Dashboard --> DoctorDashboard : routes to
+    Dashboard --> AdminDashboard : routes to
+    PatientDashboard --> Patient
+    PatientDashboard --> AppointmentService : uses
+    PatientDashboard --> PaymentDialog : uses
+    DoctorDashboard --> Doctor
+    DoctorDashboard --> AppointmentService : uses
+    AdminDashboard --> Admin
+    AdminDashboard --> DoctorService : uses
+    AdminDashboard --> AppointmentService : uses
+    AdminDashboard --> DoctorEditDialog : uses
+    PaymentDialog --> PaymentService : uses
+    PaymentDialog --> PaymentStrategy : uses
+}
+
+note right of UserFactory
+    **Factory Pattern**
+    Creates User objects based on role
+end note
+
+note right of LoginService
+    **Singleton Pattern**
+    Ensures single instance
+end note
+
+note right of AppointmentRepository
+    **Repository Pattern**
+    Encapsulates data access logic
+end note
+
+note right of AppointmentService
+    **Observer Pattern**
+    Subject that notifies observers
+    of appointment events
+end note
+
+note right of PaymentStrategy
+    **Strategy Pattern**
+    Different payment methods
+    as interchangeable strategies
+end note
+
+@enduml
+

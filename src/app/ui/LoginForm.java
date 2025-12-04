@@ -3,7 +3,6 @@ package app.ui;
 import javax.swing.*;
 import java.awt.*;
 import app.services.LoginService;
-import app.services.RegistrationService;
 import app.models.User;
 
 public class LoginForm extends JFrame {

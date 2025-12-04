@@ -30,6 +30,10 @@ public abstract class User {
         return password;
     }
 
+    public int getId() {
+        return id;
+    }
+
     public abstract void openDashboard();
 }
 

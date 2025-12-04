@@ -1,9 +1,8 @@
 package app.ui;
 
 import javax.swing.*;
-import java.awt.*;
 import app.security.SessionManager;
-import app.models.User;
+import app.models.*;
 
 public class Dashboard extends JFrame {
 
@@ -11,38 +10,26 @@ public class Dashboard extends JFrame {
         User current = SessionManager.getInstance().getLoggedUser();
         if(current == null) {
             JOptionPane.showMessageDialog(this, "No user logged in!");
-            new LoginForm().setVisible(true); // ترجع على LoginForm
+            new LoginForm().setVisible(true);
             this.dispose();
             return;
         }
 
-        setTitle(current.getRole() + " Dashboard");
-        setSize(400, 300);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
-        // Panel
-        JPanel panel = new JPanel(new BorderLayout(10, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(20,20,20,20));
-
-        // Welcome message
-        JLabel welcomeLabel = new JLabel("Welcome, " + current.getName() + "!" + current.getRole() , JLabel.CENTER);
-        welcomeLabel.setFont(new Font("Arial", Font.BOLD, 16));
-        panel.add(welcomeLabel, BorderLayout.CENTER);
-
-        // Logout button
-        JButton logoutBtn = new JButton("Logout");
-        logoutBtn.setPreferredSize(new Dimension(100,30));
-        logoutBtn.addActionListener(e -> {
-            SessionManager.getInstance().logout();
-            new LoginForm().setVisible(true); // ارجع على LoginForm
-            this.dispose();
-        });
-
-        JPanel btnPanel = new JPanel();
-        btnPanel.add(logoutBtn);
-        panel.add(btnPanel, BorderLayout.SOUTH);
-
-        add(panel);
+        // Route to appropriate dashboard based on role
+        this.dispose();
+        switch (current.getRole()) {
+            case "PATIENT":
+                new PatientDashboard((Patient) current).setVisible(true);
+                break;
+            case "DOCTOR":
+                new DoctorDashboard((Doctor) current).setVisible(true);
+                break;
+            case "ADMIN":
+                new AdminDashboard((Admin) current).setVisible(true);
+                break;
+            default:
+                JOptionPane.showMessageDialog(this, "Unknown role!");
+                new LoginForm().setVisible(true);
+        }
     }
 }
